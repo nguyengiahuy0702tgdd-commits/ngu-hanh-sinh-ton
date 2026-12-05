@@ -282,6 +282,22 @@ table.t th{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;opacity:
 #hpBar,#mpBar{box-shadow:inset 0 3px 6px rgba(0,0,0,.6),0 3px 0 rgba(0,0,0,.45),0 8px 14px rgba(0,0,0,.4)}
 #hpFill{box-shadow:inset 0 5px 6px rgba(255,255,255,.28),inset 0 -4px 6px rgba(0,0,0,.25)}
 #info,#hint{display:none!important}
+/* v5.7 bố cục HUD kiểu MOBA: minimap trái-trên, chỉ số trái-dưới, kỹ năng phải-dưới */
+#minimap{top:12px!important;left:12px!important;right:auto!important;width:176px;height:176px}
+#mmHint{top:192px!important;left:12px!important;right:auto!important;width:176px}
+#feed{top:222px!important;left:12px!important;max-width:300px}
+#bottom{inset:0!important;transform:none!important;display:block!important;gap:0!important}
+#bottom>div:nth-child(2){position:absolute;left:14px;bottom:14px;width:300px}
+#lvRow,#hpBar,#stBar,#mpBar{width:300px!important}
+#statusIcons{position:absolute;left:14px;bottom:116px}
+#hud #skills{position:absolute;right:18px;bottom:16px;pointer-events:none}
+#spHint{position:absolute;right:18px;bottom:112px;white-space:nowrap}
+#hud .slot{width:68px;height:68px}
+#hud .slot .ic{font-size:23px}
+#goldBox{left:auto!important;right:14px!important;bottom:auto!important;top:12px!important}
+#hist table{width:100%;border-collapse:collapse;font-size:13px}#hist th,#hist td{padding:6px 7px;text-align:left;border-bottom:1px solid rgba(255,255,255,.09)}
+#hist .win{color:#7dff8a;font-weight:800}#hist .lose{color:#ff8a8a;font-weight:800}#hist .draw{color:#ffd966;font-weight:800}
+.hstat{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.hstat div{background:rgba(255,255,255,.07);padding:8px 12px;border-radius:10px;font-size:13px}.hstat b{display:block;font-size:18px}
 .cam3{display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.1);font-size:11px;margin-left:6px}
 
 /* ===== v4.2: bỏ nghiêng menu ===== */
@@ -313,9 +329,10 @@ table.t th{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;opacity:
       <button data-tab="guide">📖&nbsp; Hướng dẫn</button>
       <button data-tab="rules">⚖️&nbsp; Luật chơi</button>
       <button data-tab="heroes">🛡️&nbsp; Tướng &amp; Cốt truyện</button>
+      <button data-tab="history">📜&nbsp; Lịch sử đấu</button>
       <button data-tab="settings">⚙️&nbsp; Cài đặt</button>
     </nav>
-    <div class="ver">Phiên bản 5.6</div>
+    <div class="ver">Phiên bản 5.7</div>
   </div>
   <div></div>
   <div class="menuRight">
@@ -328,6 +345,7 @@ table.t th{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;opacity:
     <div class="panel card hidden" id="tab-guide"></div>
     <div class="panel card hidden" id="tab-rules"></div>
     <div class="panel card hidden" id="tab-heroes"></div>
+    <div class="panel card hidden" id="tab-history"></div>
     <div class="panel card hidden" id="tab-settings"></div>
   </div>
 </div>
@@ -694,6 +712,9 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:!WEAK,powerPreference:'
 renderer.setPixelRatio(Math.min(devicePixelRatio,Q().pr));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=!!Q().sh&&settings.shadows;renderer.shadowMap.type=THREE.PCFShadowMap;
+let glLost=false;
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();glLost=true;try{settings.quality='low';saveSel();}catch(_){}const m=document.createElement('div');m.id='glMsg';m.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.8);color:#fff;font:700 18px system-ui;text-align:center;padding:20px';m.textContent='Card đồ họa bị quá tải — đang khôi phục. Nếu màn hình vẫn đen, nhấn F5 (game sẽ tự dùng đồ họa Thấp).';document.body.appendChild(m);},false);
+canvas.addEventListener('webglcontextrestored',()=>{glLost=false;const m=document.getElementById('glMsg');if(m)m.remove();try{applyQuality();}catch(_){}},false);
 function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio,Q().pr));renderer.setSize(innerWidth,innerHeight);const on=!!Q().sh&&settings.shadows;renderer.shadowMap.enabled=on;if(typeof G!=='undefined'&&G&&G.sun)G.sun.castShadow=on;if(Q().glb||Q().map3d)loadEmbedded();}
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
@@ -726,7 +747,7 @@ function setCam(mode){const was=camMode;camMode=mode;applyCamUI();
 const keys={};let mouseDown=false;
 
 /* ================= MẠNG ================= */
-const GAME_VER='5.6';
+const GAME_VER='5.7';
 function peerOpts(d){return{debug:d,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],sdpSemantics:'unified-plan'}};}
 const net={mode:'solo',myId:'me',isHost:true,peer:null,conns:[],hostConn:null,lobby:[],code:'',flow:'custom'};
 function mine(f){return f&&f.owner===net.myId;}
@@ -2152,18 +2173,24 @@ function remoteUpdate(f,dt){const k=Math.min(1,dt*12);if(Math.hypot(f.nx-f.x,f.n
 
 /* ================= CAMERA ================= */
 let specMode=false,specTarget=null,viewModel=null;
+function camSmooth(x,y,z,dt,sp){let c=G.camS;const m=camMode+(specMode?'s':'')+(specTarget&&!player.alive?'t'+specTarget.id:'');
+ if(!c||c.m!==m||Math.hypot(x-c.x,z-c.z)>14||Math.abs(y-c.y)>14)c=G.camS={x,y,z,m};
+ else{const k=1-Math.exp(-Math.min(dt,.05)*sp);c.x+=(x-c.x)*k;c.y+=(y-c.y)*k;c.z+=(z-c.z)*k;}
+ camera.position.set(c.x,c.y,c.z);}
 function updateCamera(dt){
  let f=player;let yaw,pitch;
  if((!player.alive&&!G.teams)||specMode){if(!specTarget||!specTarget.alive)cycleSpec();f=specTarget||player;yaw=f.yaw+yawIn;pitch=-.25+pitchIn;}
  else{yaw=f.yaw;pitch=f.pitch;}
  const fps=camMode==='fps'&&f===player&&player.alive;
  const moba=camMode==='moba'&&f===player&&player.alive&&!specMode;
- if(moba){const cy=camYaw(),zk=lolZoom,dk=[-Math.sin(cy),-Math.cos(cy)];camera.position.set(f.x-dk[0]*9.5*zk,f.y+13.5*zk,f.z-dk[1]*9.5*zk);camera.rotation.set(-.96,cy,0,'YXZ');}
- else if(fps){camera.position.set(f.x,f.y+1.68*(CHARS[f.char].scale||1),f.z);camera.rotation.set(pitch,yaw,0,'YXZ');}
+ if(moba){const cy=camYaw(),zk=lolZoom,dk=[-Math.sin(cy),-Math.cos(cy)];const tx=f.x-dk[0]*9.5*zk,tz=f.z-dk[1]*9.5*zk;let ty=f.y+13.5*zk;
+  for(const b of G.boxes)if(Math.abs(tx-b.x)<b.hw+.6&&Math.abs(tz-b.z)<b.hd+.6&&ty<b.top+.9)ty=b.top+.9;
+  camSmooth(tx,ty,tz,dt,11);camera.rotation.set(-.96,cy,0,'YXZ');}
+ else if(fps){if(G.camS)G.camS=null;camera.position.set(f.x,f.y+1.68*(CHARS[f.char].scale||1),f.z);camera.rotation.set(pitch,yaw,0,'YXZ');}
  else{const dist=4.8,side=.85;const cx=f.x+Math.sin(yaw)*Math.cos(pitch)*dist+Math.cos(yaw)*side,cz=f.z+Math.cos(yaw)*Math.cos(pitch)*dist-Math.sin(yaw)*side;
   let cy=f.y+1.9-Math.sin(pitch)*dist;let tx=cx,tz=cz;
   for(let k=1;k>.15;k-=.1){tx=lerp(f.x,cx,k);tz=lerp(f.z,cz,k);if(!blockedAt(tx,tz,lerp(f.y+1.9,cy,k)))break;}
-  cy=Math.max(cy,terrainH(tx,tz)+.5);camera.position.set(tx,cy,tz);camera.rotation.set(pitch,yaw,0,'YXZ');}
+  cy=Math.max(cy,terrainH(tx,tz)+.5);camSmooth(tx,cy,tz,dt,30);camera.rotation.set(pitch,yaw,0,'YXZ');}
  if(shakeAmt>0){camera.position.x+=(Math.random()-.5)*shakeAmt;camera.position.y+=(Math.random()-.5)*shakeAmt;shakeAmt=Math.max(0,shakeAmt-dt*1.5);}
  if(viewModel){viewModel.visible=fps;if(fps){const t=player.animT;const bob=player.moving?Math.sin(t)*.03:0;const a=player.atkAnim;
   viewModel.position.set(.3,-.3+bob+(a>0?Math.sin(a*Math.PI)*.08:0),-.5+(a>0?-Math.sin(a*Math.PI)*.22:0));viewModel.rotation.set(a>0?-Math.sin(a*Math.PI)*.9:0,0,player.cls==='satthu'&&a>0?Math.sin(a*Math.PI)*.8:0);}}
@@ -2421,7 +2448,7 @@ function renderPlay(){const B=$('#playBox');if(!B)return;const ri=rankInfo();
  if($('#bJoin'))$('#bJoin').onclick=()=>{audioInit();getName();joinRoom($('#codeIn').value);};}
 function renderModeCards(){renderPlay();}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{audioInit();sfx('ui');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
- document.querySelectorAll('.menuRight .panel').forEach(p=>p.classList.toggle('hidden',p.id!=='tab-'+b.dataset.tab));if(pv)pv.focus=b.dataset.tab==='heroes'?heroView:-1;});
+ document.querySelectorAll('.menuRight .panel').forEach(p=>p.classList.toggle('hidden',p.id!=='tab-'+b.dataset.tab));if(b.dataset.tab==='history')renderHist();if(pv)pv.focus=b.dataset.tab==='heroes'?heroView:-1;});
 
 function show(id){['#menu','#setup'].forEach(s=>$(s).classList.toggle('hidden',s!==id));$('#previewInfo').classList.toggle('hidden',id!=='#setup');}
 $('#nameIn').value=sel.name||'';
@@ -2643,7 +2670,21 @@ function startGame(m){
  applyCamUI();camera.fov=camMode==='moba'?55:75;camera.updateProjectionMatrix();if(camMode!=='moba')setTimeout(()=>{try{canvas.requestPointerLock();}catch(e){}},50);
  let last=4;G.cdTick=t=>{const c=Math.ceil(t);if(c!==last&&c>0){last=c;sfx('tick');}};
 }
-function showEnd(o){
+const HK='nhst_hist1';
+function histLoad(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
+function histAdd(o){try{if(!G||G.histDone)return;G.histDone=1;let r='lose';
+ if(o.team!==undefined)r=o.team===-1?'draw':o.team===player.team?'win':'lose';else if(o.winner)r=o.winner===player?'win':'lose';
+ const h=histLoad();h.unshift({d:Date.now(),m:MODES[G.mode].name,hero:CHARS[player.char].name,e:CHARS[player.char].emoji,r,k:player.kills,de:player.deaths,a:player.assists,t:Math.round(G.time),sc:G.teams?G.score.slice():null,pl:player.place||0});
+ localStorage.setItem(HK,JSON.stringify(h.slice(0,60)));}catch(e){}}
+function renderHist(){const h=histLoad(),el=$('#tab-history');if(!el)return;
+ const w=h.filter(x=>x.r==='win').length,K=h.reduce((a,x)=>a+x.k,0),D=h.reduce((a,x)=>a+x.de,0),A=h.reduce((a,x)=>a+(x.a||0),0);
+ const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),dt=d=>{const x=new Date(d);return x.toLocaleDateString('vi-VN')+' '+x.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});};
+ el.innerHTML=`<h2>📜 Lịch sử đấu</h2><div class="lead">Lưu trên máy này — ${h.length} trận gần nhất.</div>
+ <div class="hstat"><div>Trận<b>${h.length}</b></div><div>Thắng<b>${w}</b></div><div>Tỉ lệ thắng<b>${h.length?Math.round(w/h.length*100):0}%</b></div><div>K / D / A<b>${K} / ${D} / ${A}</b></div></div>
+ <div id="hist">${h.length?`<table><tr><th>Thời gian</th><th>Chế độ</th><th>Tướng</th><th>Kết quả</th><th>K/D/A</th><th>Thời lượng</th></tr>${h.map(x=>`<tr><td>${dt(x.d)}</td><td>${esc(x.m)}</td><td>${x.e||''} ${esc(x.hero)}</td><td class="${x.r}">${x.r==='win'?'Thắng':x.r==='draw'?'Hòa':'Thua'}${x.sc?' '+x.sc[0]+'-'+x.sc[1]:x.pl?' #'+x.pl:''}</td><td>${x.k}/${x.de}/${x.a||0}</td><td>${fmt(x.t)}</td></tr>`).join('')}</table>`:'<div class="desc">Chưa có trận nào. Hãy vào trận đầu tiên!</div>'}</div>
+ ${h.length?'<button class="btn ghost" id="bHistClr" style="margin-top:12px">🗑 Xóa lịch sử</button>':''}`;
+ const c=$('#bHistClr');if(c)c.onclick=()=>{try{localStorage.removeItem(HK);}catch(e){}renderHist();};}
+function showEnd(o){histAdd(o);
  $('#endOv').classList.remove('hidden');try{document.exitPointerLock();}catch(e){}
  const T=$('#endTitle'),S=$('#endSub');
  if(o.team!==undefined){const mvp=[...ents.values()].sort((a,b)=>b.kills-a.kills)[0];
@@ -2675,7 +2716,10 @@ function toMenu(){const fl=net.flow;mmClean();clearGame();scene=new THREE.Scene(
 /* ================= VÒNG LẶP ================= */
 let lastT=now();
 let fAcc=0,fN=0;
-function autoAdapt(raw){if(settings.quality!=='auto'||!G||G.countdown>0||document.hidden)return;fAcc+=raw;fN++;
+let slowN=0;
+function autoAdapt(raw){if(settings.quality!=='auto'||!G||G.countdown>0||document.hidden)return;
+ if(raw>.22){slowN++;if(slowN>=3&&autoLvl>0){slowN=0;autoLvl--;applyQuality();feed('⚙️ Khung hình quá nặng — tự hạ đồ họa xuống '+QL[QORD[autoLvl]].n);}}else if(raw<.1)slowN=0;
+ fAcc+=raw;fN++;
  if(fAcc>=4){const fps=fN/fAcc;fAcc=0;fN=0;if(fps<Math.min(38,settings.fps*.8)&&autoLvl>0){autoLvl--;applyQuality();feed('⚙️ Máy hơi nặng — tự giảm đồ họa xuống mức '+QL[QORD[autoLvl]].n+' để mát và êm hơn');}}}
 function loop(){requestAnimationFrame(loop);const t=now();const cap=state==='game'?settings.fps:30;if(t-lastT<1/cap-.004)return;const raw=t-lastT;let dt=Math.min(.05,raw);lastT=t;
  if(state!=='game'||!G){if(!pv)buildPreview();renderPreview(dt);return;}
