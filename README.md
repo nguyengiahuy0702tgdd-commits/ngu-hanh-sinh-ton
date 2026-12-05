@@ -1,13 +1,7 @@
 # Ngũ Hành Sinh Tồn
 
-Game sinh tồn PVP 3D chạy trên trình duyệt (một file `index.html`, mô hình và bản đồ đã nhúng sẵn).
+Game 3D sinh tồn / PVP đồng đội chạy trên trình duyệt (1v1, 3v3, 5v5), chơi online với bạn bè qua mã phòng.
 
-## Chạy trên GitHub Pages
-1. Tạo repository mới, upload toàn bộ nội dung thư mục này.
-2. Settings → Pages → Source: `Deploy from a branch` → Branch `main` / `(root)` → Save.
-3. Mở `https://<tên-github>.github.io/<tên-repo>/` sau khoảng 1 phút.
+Chơi: mở `https://<tên-github>.github.io/ngu-hanh-sinh-ton/`
 
-Cần Internet để tải three.js và PeerJS.
-
-## Tài nguyên
-Quaternius (Modular Character Outfits, Universal Animation Library 2, Stylized Nature và Medieval Village MegaKit) và KayKit (vũ khí), giấy phép CC0.
+Mời bạn: trong phòng bấm "Sao chép link mời".
